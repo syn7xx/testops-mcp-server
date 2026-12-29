@@ -23,6 +23,13 @@ updates:
       mcp-sdk:
         patterns: ['@modelcontextprotocol/*']
 
+    # TypeScript 7 makes ESLint abort: typescript-eslint supports <6.1.0, and every
+    # `npm run lint` in CI dies. Held back until typescript-eslint widens the range,
+    # see #27 — without this rule Dependabot reopens a red pull request every week.
+    ignore:
+      - dependency-name: 'typescript'
+        versions: ['7.x']
+
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
