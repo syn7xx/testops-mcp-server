@@ -1,0 +1,12 @@
+# Generated or tool-managed files: formatting them here would be undone by the tool that writes them.
+dist/
+coverage/
+node_modules/
+package-lock.json
+CHANGELOG.md
+.release-please-manifest.json
+
+# Prose. Markdown is wrapped by hand and its fenced examples are JSON/JSONC snippets, so a
+# formatter would either rewrap the text or rewrite the snippets into something that no longer
+# pastes into a client config.
+*.md
