@@ -1,0 +1,92 @@
+name: AppSec
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1' # weekly, Monday 06:00 UTC
+
+concurrency:
+  group: appsec-${{ github.ref }}
+  cancel-in-progress: true
+
+# No GitHub Advanced Security → SARIF cannot be uploaded to Code Scanning. Every analyzer
+# here is free and its report is kept as a downloadable artifact:
+#   - Semgrep OSS → SAST for TypeScript
+#   - npm audit   → JS dependency CVEs
+#   - Trivy       → OS / IaC / secrets / dependency CVEs
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Semgrep (SAST, TypeScript)
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/semgrep/semgrep:latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Semgrep scan (code rules → SARIF)
+        run: >-
+          semgrep scan
+          --config=p/typescript
+          --config=p/nodejs
+          --config=p/security-audit
+          --metrics=off
+          --sarif --output=semgrep.sarif
+      - name: Upload Semgrep SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          retention-days: 7
+          if-no-files-found: ignore
+
+  npm-audit:
+    name: npm audit (SCA, JS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install
+        run: npm ci
+      # Fails on high and critical issues in any dependency tree.
+      - name: Audit (high+)
+        run: npm audit --audit-level=high
+
+  trivy:
+    name: Trivy (IaC + secrets + deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Trivy fs scan (SARIF)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: sarif
+          output: trivy-results.sarif
+      - name: Trivy table report
+        if: always()
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+      - name: Upload Trivy SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-sarif
+          path: trivy-results.sarif
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,18 +1,23 @@
 name: CI
 
 on:
+  pull_request:
   push:
+    branches: [main]
+  # Started by the Release workflow for release-please's pull request: GitHub does not run
+  # workflows for pull requests opened by GitHub Actions, and main requires these checks.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
-    name: Lint, type-check, test
+    name: Check (lint, types, build)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -22,6 +27,7 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: '24'
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
@@ -29,11 +35,58 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Format check
+        run: npm run format:check
       - name: Type-check
         run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+
+  test:
+    name: Tests (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 24 is the minimum supported (engines), 26 is current.
+        node: ['24', '26']
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Test
         run: npm run test -- --coverage
 
+  smoke:
+    name: Smoke (stdio handshake)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Build
         run: npm run build
+
+      # The published artifact must answer initialize and tools/list over stdio:
+      # unit tests use an in-memory transport and would not catch a broken entry point.
+      - name: Handshake with the built server
+        run: node tests/smoke/stdio-handshake.mjs

@@ -1,0 +1,68 @@
+name: Bug report
+description: Something doesn't work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! The tool call you made and what the server returned usually show exactly what went wrong, so please include them if you can.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you ask the model to do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The tool name and arguments (or the prompt that triggered them) help most.
+      placeholder: |
+        1. Ask "..."
+        2. The model calls `testcase_list` with `{"projectId": 1}`
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Server version
+      description: The version from `package.json`, or the `@syn7xx/testops-mcp-server` version you installed.
+      placeholder: '0.4.0'
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      description: Output of `node --version` (24 or newer is required)
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: MCP client
+      options: [OpenCode, Claude Desktop, Claude Code, Cursor, VS Code, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        [
+          macOS (Apple Silicon),
+          macOS (Intel),
+          Linux (x64),
+          Linux (arm64),
+          Windows (x64),
+          Other,
+        ]
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Error output
+      description: |
+        What the client logged, and the tool result if you have it. Requests and responses can contain
+        project data and access tokens — remove anything private or secret first.
+      render: shell

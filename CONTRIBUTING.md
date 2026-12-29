@@ -137,7 +137,7 @@ Husky runs automatically on `git commit`:
 
 1. **TypeScript** — `tsc --noEmit` (type-check only, no output)
 2. **ESLint** — on all `src/**/*.ts` and `tests/**/*.ts`
-3. **Tests** — `vitest run` (all 147 tests)
+3. **Tests** — `vitest run`
 
 Commit messages must follow [conventional commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `build:`, `test:`, `docs:`, etc.). A commitlint hook validates this.
 
@@ -146,23 +146,43 @@ Commit messages must follow [conventional commits](https://www.conventionalcommi
 - TypeScript strict mode
 - Prefer `Result<T, Error>` over throwing exceptions
 - No unused variables or parameters in production code (tests are more lenient)
-- Prettier for formatting, ESLint (Airbnb base) for linting
+- Prettier for formatting, ESLint (flat config, `@eslint/js` + typescript-eslint) for linting
 - Imports use `~`, `@shared`, `@domain`, `@presentation` aliases (configured in `tsconfig.json` and `vitest.config.ts`)
 
 ## Before submitting a PR
 
-1. Run the full pre-commit suite: `npm test && npm run lint && npx tsc --noEmit`
+1. Run the full suite: `npm test && npm run lint && npm run format:check && npx tsc --noEmit`
 2. Make sure all new code has corresponding tests
 3. Use a descriptive commit message following conventional commits
+4. Fill in the pull request template — CI must pass before anything merges
+
+## Branches and protection
+
+`main` only changes through pull requests. A ruleset requires:
+
+- one approving review, with stale approvals dismissed on new pushes;
+- the `Check (lint, types, build)`, `Tests (node 24)` and `Smoke (stdio handshake)` checks green;
+- no history rewrites and no branch deletion.
+
+A pull request from a first-time contributor starts its CI run only after a maintainer approves it.
+
+## Dependencies
+
+[Dependabot](https://docs.github.com/code-security/dependabot) opens weekly pull requests (`.github/dependabot.yml`): minor and patch updates are grouped, majors come alone, and the MCP SDK (`@modelcontextprotocol/*`) is always reviewed on its own because it moves fast and has broken us before. `npm audit` runs in CI and in the weekly AppSec workflow.
 
 ## Releasing
 
-Releases are managed with `commit-and-tag-version`. From the `main` branch:
+Releases are automated with [release-please](https://github.com/googleapis/release-please):
 
-```bash
-npm run release:patch   # for fixes (0.3.0 → 0.3.1)
-npm run release:minor   # for features (0.3.0 → 0.4.0)
-npm run release:major   # for breaking changes (0.3.0 → 1.0.0)
-```
+1. Conventional commits land on `main` through pull requests.
+2. release-please keeps a release pull request open with the next version and the changelog.
+3. Merging it tags the release; the Release workflow runs the full check suite and publishes
+   `@syn7xx/testops-mcp-server` to npm through trusted publishing (OIDC) with provenance.
 
-This bumps the version, updates `CHANGELOG.md`, and creates a git tag. Push the tag to trigger the CI release workflow.
+Trusted publishing needs no token and no npm 2FA prompt: register this repository and the
+`release.yml` workflow as a trusted publisher on npmjs.com (package settings → Trusted Publisher),
+then remove the `NPM_TOKEN` secret. The `npm` environment is where the publish job runs, so an
+approval rule there gates a release.
+
+The version lives in `package.json` and is mirrored in `.release-please-manifest.json` — do not bump either by hand. A release that failed part-way can be finished by running the Release workflow manually with its tag.
+

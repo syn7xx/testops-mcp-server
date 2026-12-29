@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
+All notable changes to this project will be documented in this file. See [release-please](https://github.com/googleapis/release-please) for how entries are generated.
 
 ## [0.4.0](https://github.com/syn7xx/testops-mcp-server/compare/v0.3.2...v0.4.0) (2026-06-27)
 
