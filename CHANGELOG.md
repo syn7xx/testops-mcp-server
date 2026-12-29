@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [release-please](https://github.com/googleapis/release-please) for how entries are generated.
 
+## [0.4.1](https://github.com/syn7xx/testops-mcp-server/compare/v0.4.0...v0.4.1) (2026-12-29)
+
+
+### Miscellaneous
+
+* release 0.4.1 with the dependency security fixes ([#28](https://github.com/syn7xx/testops-mcp-server/issues/28)) ([317ae87](https://github.com/syn7xx/testops-mcp-server/commit/317ae87e6c5b7f099cf6d595442fd9c853ddc635))
+
 ## [0.4.0](https://github.com/syn7xx/testops-mcp-server/compare/v0.3.2...v0.4.0) (2026-06-27)
 
 
